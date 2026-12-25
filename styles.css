@@ -94,6 +94,10 @@ a { color: inherit; text-decoration: none; }
 .company-card:hover { border-color: #ccdacd; box-shadow: 0 8px 25px #263d300b; transform: translateY(-2px); }
 .card-company-top { display: flex; align-items: center; }
 .company-logo { width: 43px; height: 43px; display: grid; place-items: center; border-radius: 13px; background: #e9f4e3; color: #3d6946; font: 800 12px Manrope, sans-serif; }
+.uploaded-logo { object-fit: cover; background: #fff; }
+.field-help { color: #929b94; font-size: 7px; font-weight: 400; }
+.logo-preview { min-height: 34px; display: flex; align-items: center; gap: 8px; color: #879188; font-size: 8px; font-weight: 400; }
+.logo-preview img { width: 34px; height: 34px; border: 1px solid #e8ede8; border-radius: 8px; object-fit: cover; }
 .company-logo.amber { background: #fff0dc; color: #a76b30; }.small-logo { width: 32px; height: 32px; border-radius: 10px; font-size: 9px; }
 .company-identity { display: grid; gap: 4px; margin-left: 11px; }.company-identity b { font-size: 13px; }.company-identity span { font-size: 9px; color: #849087; }.company-identity span:first-letter { color: #4a9b5b; }.company-identity i { padding: 0 4px; font-style: normal; color: #bac3bc; }
 .rating { margin-left: auto; font-size: 10px; color: #9b7236; font-weight: 700; }

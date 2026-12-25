@@ -12,7 +12,7 @@ const employees = [
 const fmt = (n) => new Intl.NumberFormat("fr-FR").format(n);
 const money = (fcfa, usd = false) => usd ? `$${(fcfa / 610).toFixed(2)}` : `${fmt(fcfa)} FCFA`;
 const initialState = {
-  view: "portal", role: "admin_societe", company: "sahel-express", currency: "FCFA",
+  view: "portal", role: "admin_societe", company: "sahel-express", currency: "FCFA", companies: [],
   messages: [
     { author: "Aïssata Traoré", initials: "AT", time: "08:42", text: "Bonjour l'équipe 👋 Les départs de 9h sont tous confirmés." },
     { author: "Moussa Koné", initials: "MK", time: "08:51", text: "Bien reçu. Le car SE 208 a quitté Sogoniko, direction Ségou." },
@@ -35,7 +35,21 @@ function save() {
 function escapeHTML(value = "") {
   return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
 }
-function company() { return companySeed.find((item) => item.slug === state.company) || companySeed[0]; }
+function allCompanies() { return [...companySeed, ...(state.companies || [])]; }
+function company() { return allCompanies().find((item) => item.slug === state.company) || companySeed[0]; }
+function companyLogo(item, className = "company-logo") {
+  return item.logo
+    ? `<img class="${className} uploaded-logo" src="${escapeHTML(item.logo)}" alt="Logo ${escapeHTML(item.name)}">`
+    : `<span class="${className} ${item.color || "mint"}">${escapeHTML(item.initials)}</span>`;
+}
+function readImageAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Image illisible."));
+    reader.onerror = () => reject(new Error("Impossible de lire ce fichier image."));
+    reader.readAsDataURL(file);
+  });
+}
 function roleTitle() {
   return ({ admin_societe: "Administrateur", chef_agence: "Chef d'agence", chauffeur_convoyeur: "Chauffeur-convoyeur", dispatcheur: "Dispatcheur" })[state.role];
 }
@@ -59,7 +73,7 @@ function shell(content) {
   const isPortal = state.view === "portal";
   return `${isPortal ? "" : `<aside class="sidebar" id="sidebar">
       <a class="brand" href="#" data-view="dashboard"><span class="brand-mark">O</span><span>omni<span class="brand-light">suite</span></span></a>
-      <button class="company-switch"><span class="company-logo small-logo">SE</span><span class="switch-copy"><b>${escapeHTML(company().name)}</b><small>${escapeHTML(company().id)} · Essai gratuit</small></span><span class="chevron">⌄</span></button>
+      <button class="company-switch">${companyLogo(company(), "company-logo small-logo")}<span class="switch-copy"><b>${escapeHTML(company().name)}</b><small>${escapeHTML(company().id)} · Essai gratuit</small></span><span class="chevron">⌄</span></button>
       <div class="sidebar-label">ESPACE SOCIÉTÉ</div>
       <nav class="side-nav">${navItems().map(([id, label, icon]) => `<button class="nav-link ${state.view === id ? "active" : ""}" data-view="${id}"><span class="nav-icon">${icon}</span>${label}${id === "discussion" ? '<span class="nav-dot"></span>' : ""}</button>`).join("")}</nav>
       <div class="sidebar-bottom">
@@ -77,7 +91,7 @@ function pageTitle() {
   return ({ dashboard: "Vue d'ensemble", team: "Équipe & présences", fleet: "Flotte & lignes", billing: "Caisse & abonnement", payments: "Moyens de paiement", discussion: "Discussion", counter: "Guichet billetterie", packages: "Colis & livraisons", trip: "Mon trajet", scan: "Scanner un billet", expenses: "Dépenses carburant", dispatch: "Ordres de mission", returns: "Retour à vide" })[state.view] || "Omnisuite";
 }
 function portal() {
-  const companies = companySeed.filter((item) => {
+  const companies = allCompanies().filter((item) => {
     const text = `${item.name} ${item.routes.join(" ")} ${item.city}`.toLowerCase();
     return (!search.query || text.includes(search.query.toLowerCase())) &&
       (!search.from || item.routes.some((route) => route.toLowerCase().includes(search.from.toLowerCase()))) &&
@@ -104,9 +118,10 @@ function portal() {
     <footer class="public-footer"><a class="brand" href="#" data-view="portal"><span class="brand-mark">O</span><span>omni<span class="brand-light">suite</span></span></a><span>Le transport régional, connecté.</span><span>© 2025 Omnisuite</span></footer>`;
 }
 function companyCard(item) {
-  return `<article class="company-card"><div class="card-company-top"><div class="company-logo ${item.color}">${item.initials}</div><div class="company-identity"><b>${escapeHTML(item.name)}</b><span>● Vérifiée <i>·</i> ${item.city}</span></div><span class="rating">★ ${item.rating}</span></div>
-    <div class="route-chips">${item.routes.slice(0, 2).map((route) => `<span>${escapeHTML(route)}</span>`).join("")}<span class="chip-more">+${item.routes.length - 2} lignes</span></div>
-    <div class="card-company-bottom"><div><small>À PARTIR DE</small><b>${money(item.price)} <em>/ pers.</em></b></div><button class="button button-outline" data-action="book" data-company="${item.slug}">Choisir un trajet <span>↗</span></button></div></article>`;
+  const routes = item.routes || [];
+  return `<article class="company-card"><div class="card-company-top">${companyLogo(item)}<div class="company-identity"><b>${escapeHTML(item.name)}</b><span>● Vérifiée <i>·</i> ${escapeHTML(item.city || "Compagnie")}</span></div><span class="rating">★ ${item.rating || "Nouveau"}</span></div>
+    <div class="route-chips">${routes.length ? routes.slice(0, 2).map((route) => `<span>${escapeHTML(route)}</span>`).join("") : "<span>Lignes à configurer</span>"}${routes.length > 2 ? `<span class="chip-more">+${routes.length - 2} lignes</span>` : ""}</div>
+    <div class="card-company-bottom"><div><small>À PARTIR DE</small><b>${item.price ? money(item.price) : "Tarifs à venir"} ${item.price ? "<em>/ pers.</em>" : ""}</b></div><button class="button button-outline" data-action="book" data-company="${escapeHTML(item.slug)}">Choisir un trajet <span>↗</span></button></div></article>`;
 }
 function dashboard() {
   const emp = currentEmployees();
@@ -196,20 +211,20 @@ function openDialog(markup) {
   dialog.showModal();
 }
 function bookingDialog(companySlug) {
-  modalData = { company: companySeed.find((item) => item.slug === companySlug) || company() };
+  modalData = { company: allCompanies().find((item) => item.slug === companySlug) || company() };
   const item = modalData.company;
   openDialog(`<div class="modal-kicker">RÉSERVER UN VOYAGE</div><h2>Où souhaitez-vous aller ?</h2><p class="modal-subtitle">Choisissez votre trajet et votre siège.</p><form id="booking-form"><label>Trajet<select name="route">${item.routes.map((route) => `<option>${escapeHTML(route)}</option>`).join("")}</select></label><div class="modal-row"><label>Date<input type="date" name="date" value="${new Date().toISOString().slice(0, 10)}"></label><label>Passagers<select name="passengers"><option>1 passager</option><option>2 passagers</option><option>3 passagers</option></select></label></div><label>Choisir un siège</label><div class="seat-map">${Array.from({ length: 12 }, (_, i) => `<button type="button" class="seat ${i === 4 ? "seat-taken" : ""} ${i === 1 ? "seat-selected" : ""}" ${i === 4 ? "disabled" : ""} data-seat="${i + 1}">${i === 4 ? "×" : String(i + 1).padStart(2, "0")}</button>`).join("")}</div><div class="seat-legend"><span><i class="seat-free"></i> Disponible</span><span><i class="seat-current"></i> Votre siège</span><span><i class="seat-used"></i> Indisponible</span></div><div class="booking-summary"><span>${escapeHTML(item.name)} · Siège <b id="seat-choice">02</b></span><b>${money(item.price)}</b></div><button class="button button-dark full-button">Continuer vers le paiement <span>↗</span></button><small class="demo-disclaimer">Paiement de démonstration — aucun débit réel.</small></form>`);
 }
 function ticketDialog(item, route, seat) {
   const code = `OM-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
-  openDialog(`<div class="ticket-head"><span class="company-logo mint">${item.initials}</span><div><small>BILLET ÉMIS PAR</small><b>${escapeHTML(item.name)}</b></div><span class="ticket-check">✓</span></div><div class="ticket-title"><span>BILLET DE VOYAGE</span><h2>${escapeHTML(route)}</h2><p>Aujourd'hui · Départ 14:30</p></div><div class="ticket-details"><span><small>SIÈGE</small><b>${seat}</b></span><span><small>GARE</small><b>Gare de Sogoniko</b></span><span><small>VOYAGEUR</small><b>Passager démo</b></span></div><div class="qr-placeholder"><div>${qrSvg()}</div><small>Code billet · ${code}</small></div><button class="button button-dark full-button" data-action="contact-company">Contacter la compagnie <span>↗</span></button><p class="demo-disclaimer">Billet de démonstration — non valable pour embarquement.</p>`);
+  openDialog(`<div class="ticket-head">${companyLogo(item)}<div><small>BILLET ÉMIS PAR</small><b>${escapeHTML(item.name)}</b></div><span class="ticket-check">✓</span></div><div class="ticket-title"><span>BILLET DE VOYAGE</span><h2>${escapeHTML(route)}</h2><p>Aujourd'hui · Départ 14:30</p></div><div class="ticket-details"><span><small>SIÈGE</small><b>${seat}</b></span><span><small>GARE</small><b>Gare de Sogoniko</b></span><span><small>VOYAGEUR</small><b>Passager démo</b></span></div><div class="qr-placeholder"><div>${qrSvg()}</div><small>Code billet · ${code}</small></div><button class="button button-dark full-button" data-action="contact-company">Contacter la compagnie <span>↗</span></button><p class="demo-disclaimer">Billet de démonstration — non valable pour embarquement.</p>`);
 }
 function qrSvg() {
   const cells = [[0,0],[1,0],[2,0],[0,1],[2,1],[0,2],[1,2],[2,2],[5,0],[6,0],[7,0],[5,1],[7,1],[5,2],[6,2],[7,2],[0,5],[1,5],[2,5],[0,6],[2,6],[0,7],[1,7],[2,7],[4,4],[6,4],[4,6],[5,7],[7,5],[6,6],[3,2],[4,1],[3,5],[5,4],[7,7],[3,7],[4,3],[2,4]];
   return `<svg viewBox="0 0 80 80" role="img" aria-label="Code QR de démonstration">${cells.map(([x, y]) => `<rect x="${x * 10}" y="${y * 10}" width="8" height="8" rx="1"/>`).join("")}</svg>`;
 }
 function companyDialog() {
-  openDialog(`<div class="modal-kicker">BIENVENUE SUR OMNISUITE</div><h2>Faites grandir votre compagnie.</h2><p class="modal-subtitle">Créez votre espace en quelques minutes. 7 jours gratuits, sans carte bancaire.</p><form id="company-form"><div class="modal-row"><label>Nom du PDG / administrateur<input name="admin" required placeholder="Votre nom"></label><label>Adresse e-mail<input name="email" type="email" required placeholder="vous@compagnie.com"></label></div><label>Nom de la compagnie<input name="company" required placeholder="Ex. Sahel Express"></label><label>Téléphone / WhatsApp du service client<input name="phone" required placeholder="+223 70 00 00 00"></label><label>Mot de passe<input name="password" type="password" minlength="8" required placeholder="8 caractères minimum"></label><button class="button button-dark full-button">Créer ma compagnie <span>↗</span></button><p class="form-terms">En continuant, vous acceptez nos conditions d'utilisation.</p></form>`);
+  openDialog(`<div class="modal-kicker">BIENVENUE SUR OMNISUITE</div><h2>Faites grandir votre compagnie.</h2><p class="modal-subtitle">Créez votre espace en quelques minutes. 7 jours gratuits, sans carte bancaire.</p><form id="company-form"><div class="modal-row"><label>Nom du PDG / administrateur<input name="admin" required placeholder="Votre nom"></label><label>Adresse e-mail<input name="email" type="email" required placeholder="vous@compagnie.com"></label></div><label>Nom de la compagnie<input name="company" required placeholder="Ex. Sahel Express"></label><label>Logo de la compagnie <span class="field-help">PNG, JPG ou WebP · 500 Ko max.</span><input name="logo" id="company-logo-file" type="file" accept="image/png,image/jpeg,image/webp"><span id="logo-preview" class="logo-preview">Le logo s'affichera sur le billet.</span></label><label>Téléphone / WhatsApp du service client<input name="phone" required placeholder="+223 70 00 00 00"></label><label>Mot de passe<input name="password" type="password" minlength="8" required placeholder="8 caractères minimum"></label><button class="button button-dark full-button">Créer ma compagnie <span>↗</span></button><p class="form-terms">En continuant, vous acceptez nos conditions d'utilisation.</p></form>`);
 }
 function loginDialog() {
   openDialog(`<div class="modal-kicker">ESPACE COMPAGNIE</div><h2>Heureux de vous revoir.</h2><p class="modal-subtitle">Connectez-vous à votre espace Omnisuite.</p><form id="login-form"><label>E-mail professionnel<input name="email" type="email" required placeholder="vous@compagnie.com"></label><label>Mot de passe<input name="password" type="password" required placeholder="Votre mot de passe"></label><button class="button button-dark full-button">Se connecter <span>↗</span></button><p class="form-terms">Démo : choisissez un rôle pour découvrir l'espace.</p><label>Rôle de démonstration<select id="role-select"><option value="admin_societe">Administrateur société</option><option value="chef_agence">Chef d'agence</option><option value="chauffeur_convoyeur">Chauffeur-convoyeur</option><option value="dispatcheur">Dispatcheur</option></select></label></form>`);
@@ -307,6 +322,23 @@ document.addEventListener("click", async (event) => {
   else if (action === "generic") toast("Action de démonstration prête.");
 });
 document.addEventListener("change", (event) => {
+  if (event.target.id === "company-logo-file") {
+    const file = event.target.files?.[0];
+    const preview = document.querySelector("#logo-preview");
+    const form = event.target.form;
+    if (!file || !preview || !form) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 500 * 1024) {
+      event.target.value = "";
+      delete form.dataset.logo;
+      preview.textContent = "Format non pris en charge ou fichier supérieur à 500 Ko.";
+      toast("Choisissez une image PNG, JPG ou WebP de 500 Ko maximum.");
+      return;
+    }
+    readImageAsDataUrl(file).then((imageData) => {
+      form.dataset.logo = imageData;
+      preview.innerHTML = `<img src="${imageData}" alt="Aperçu du logo"><span>Logo prêt pour le billet.</span>`;
+    }).catch((error) => toast(error.message));
+  }
   if (event.target.matches("[data-status]")) {
     state.statusOverrides[event.target.dataset.status] = event.target.value;
     state.statusTimes[event.target.dataset.status] = `Modifié à ${qrRoute()}`;
@@ -330,9 +362,41 @@ document.addEventListener("submit", async (event) => {
     document.querySelector("#dialog").close();
     ticketDialog(modalData.company, route, seat);
   } else if (form.id === "company-form") {
+    const data = new FormData(form);
+    const name = String(data.get("company") || "").trim();
+    const slug = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    if (!slug || allCompanies().some((item) => item.slug === slug)) {
+      toast("Ce nom produit un lien invalide ou déjà utilisé. Choisissez un autre nom.");
+      return;
+    }
+    let logo = form.dataset.logo || null;
+    const logoFile = form.elements.logo.files?.[0];
+    if (logoFile) {
+      if (!["image/png", "image/jpeg", "image/webp"].includes(logoFile.type) || logoFile.size > 500 * 1024) {
+        toast("Choisissez une image PNG, JPG ou WebP de 500 Ko maximum.");
+        return;
+      }
+      try {
+        logo = await readImageAsDataUrl(logoFile);
+      } catch (error) {
+        toast(error.message);
+        return;
+      }
+    }
+    const initials = name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+    const companyCode = `OMN-${String(Math.floor(1000 + Math.random() * 9000))}`;
+    state.companies.push({
+      id: companyCode, slug, name, city: "À configurer", rating: "Nouveau", initials,
+      color: "mint", routes: [], price: 0, phone: String(data.get("phone") || "").trim(),
+      buses: 0, logo
+    });
+    state.company = slug;
+    state.view = "dashboard";
+    state.role = "admin_societe";
+    save();
     document.querySelector("#dialog").close();
-    toast("Compte de démonstration créé. Configurez un fournisseur d'identité avant tout usage réel.");
-    state.view = "dashboard"; state.role = "admin_societe"; save(); render();
+    toast("Compagnie de démonstration créée. Le logo apparaîtra sur son billet dans ce navigateur.");
+    render();
   } else if (form.id === "login-form") {
     state.role = document.querySelector("#role-select")?.value || "admin_societe";
     state.view = state.role === "admin_societe" ? "dashboard" : navItems()[0][0];

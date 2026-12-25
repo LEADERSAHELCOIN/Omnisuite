@@ -1,4 +1,4 @@
-const CACHE = "omnisuite-v1";
+const CACHE = "omnisuite-v2";
 const CORE = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", (event) => {

@@ -30,6 +30,15 @@ Le dépôt contient un workflow GitHub Actions qui publie automatiquement les fi
 - Espaces société par rôle, tableau de bord, équipe, statuts, flotte, discussions, signalements et réunions.
 - Formules d'abonnement et devise FCFA / USD, ainsi que configuration de moyens de paiement par pays.
 - Mise en cache PWA et file IndexedDB pour les messages et signalements hors ligne.
+- Formulaire de création de compagnie avec import de logo (PNG/JPG/WebP, 500 Ko max) et affichage sur le billet de démonstration.
+
+## Préparer la base Supabase
+
+Le schéma PostgreSQL complet est dans [`supabase/schema.sql`](supabase/schema.sql). Sur un nouveau projet Supabase, ouvrez **SQL Editor**, collez le fichier et exécutez-le une seule fois. Il crée les tables des sociétés, invitations, membres, agences, flotte, trajets, réservations, paiements, présence/GPS, colis, discussions, réunions, fret, abonnements, règles RLS, stockage des logos et publication Realtime. Il est destiné à une base neuve et n'est pas une migration à rejouer sur une base déjà initialisée.
+
+La création d'une compagnie réelle doit d'abord authentifier l'utilisateur avec Supabase Auth, appeler `create_company_with_owner(...)`, puis téléverser le logo dans le bucket `company-logos` sous le chemin `<company_id>/logo.png` et enregistrer ce chemin dans `companies.logo_path`. Le stockage fournit ensuite l'URL publique du logo du billet. Les employés rejoignent par `create_company_invite(...)` et `accept_company_invite(...)`; le jeton brut ne doit être transmis qu'au membre invité.
+
+Le formulaire actuel conserve le logo uniquement dans le navigateur : **il n'envoie pas encore les données à Supabase**. Il faudra le connecter à Supabase Auth, Storage et aux tables avant d'utiliser les comptes ou données réelles.
 
 ## Limites importantes
 
