@@ -1,3 +1,9 @@
+const SUPABASE_URL = "https://cgfsjylximcvozeqigtl.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_EeVIXqXsGgOq5owy_01EgQ_ICLMxj59";
+const supabaseClient = window.supabase
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  : null;
+
 const STORAGE_KEY = "omnisuite-demo-v1";
 const companySeed = [
   { id: "OMN-1042", slug: "sahel-express", name: "Sahel Express", city: "Bamako", rating: "4,8", initials: "SE", color: "mint", routes: ["Bamako — Dakar", "Bamako — Ségou", "Bamako — Ouagadougou"], price: 18000, phone: "+223 70 12 34 56", buses: 24 },
