@@ -1081,6 +1081,16 @@ create policy "company admins delete logos" on storage.objects
 
 -- Expose only selected tables to Supabase's PostgREST API. RLS still applies.
 grant usage on schema public to anon, authenticated;
+revoke all on public.companies, public.profiles, public.company_members,
+  public.company_invites, public.agencies, public.vehicles, public.routes,
+  public.trips, public.bookings, public.payments, public.payment_settings,
+  public.subscriptions, public.cash_entries, public.employee_presence_events,
+  public.gps_positions, public.alerts, public.packages, public.discussion_messages,
+  public.discussion_reports, public.meetings, public.meeting_participants,
+  public.fuel_expenses, public.freight_missions, public.return_freight_offers,
+  public.return_freight_rates, public.return_freight_marketplace,
+  public.portal_companies, public.portal_payment_methods, public.company_admin_details
+from anon, authenticated;
 grant select on public.portal_companies to anon, authenticated;
 grant select on public.portal_payment_methods to anon, authenticated;
 grant select on public.company_admin_details to authenticated;
