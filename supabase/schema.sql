@@ -934,7 +934,7 @@ create policy "agency staff create own cash entries" on public.cash_entries
 
 create policy "members read presence events" on public.employee_presence_events
   for select to authenticated
-  using (public.is_company_member(company_id) or status = 'open');
+  using (public.is_company_member(company_id));
 create policy "admins read gps" on public.gps_positions
   for select to authenticated
   using (public.has_company_role(company_id, array['admin_societe','dispatcheur']::public.company_role[]));
