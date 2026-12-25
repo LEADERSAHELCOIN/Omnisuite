@@ -4,6 +4,17 @@ const supabaseClient = window.supabase
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   : null;
 
+async function syncFromSupabase() {
+  if (!supabaseClient) return;
+  const { data: rows, error } = await supabaseClient
+    .from("companies")
+    .select("company_code, slug");
+  if (error) {
+    console.warn("Supabase:", error.message);
+    return;
+  }
+  console.log("Supabase connecté, compagnies trouvées :", rows.length)
+
 const STORAGE_KEY = "omnisuite-demo-v1";
 const companySeed = [
   { id: "OMN-1042", slug: "sahel-express", name: "Sahel Express", city: "Bamako", rating: "4,8", initials: "SE", color: "mint", routes: ["Bamako — Dakar", "Bamako — Ségou", "Bamako — Ouagadougou"], price: 18000, phone: "+223 70 12 34 56", buses: 24 },
@@ -431,3 +442,4 @@ window.addEventListener("load", () => {
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
   render();
 });
+    syncFromSupabase();
