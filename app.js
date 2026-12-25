@@ -358,6 +358,6 @@ window.addEventListener("online", syncQueue);
 window.addEventListener("offline", () => { queueOffline({ type: "offline-demo", company_id: company().id }); });
 window.addEventListener("storage", (event) => { if (event.key === STORAGE_KEY) { state = { ...initialState, ...(readSaved() || {}) }; render(); } });
 window.addEventListener("load", () => {
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
   render();
 });
